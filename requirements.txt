@@ -1,0 +1,5 @@
+requests
+python-chess
+psycopg[binary]
+pytest
+chardet<6
