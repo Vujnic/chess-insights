@@ -22,6 +22,42 @@ INSERT_MOVE = """
     ON CONFLICT (game_uuid, ply) DO NOTHING
 """
 
+INSERT_EVAL = """
+    INSERT INTO evals (game_uuid, ply, eval_cp, depth, best_uci, is_mate)
+    VALUES (%(game_uuid)s, %(ply)s, %(eval_cp)s, %(depth)s, %(best_uci)s, %(is_mate)s)
+    ON CONFLICT (game_uuid, ply) DO NOTHING
+"""
+
+# Blitz partije koje još nemaju nijednu ocenu (da skripta može da se nastavi posle prekida)
+UNANALYZED_GAMES = """
+    SELECT g.uuid
+    FROM games g
+    WHERE g.time_class = %s
+      AND NOT EXISTS (SELECT 1 FROM evals e WHERE e.game_uuid = g.uuid)
+    ORDER BY g.played_at
+"""
+
+
+def get_unanalyzed_games(time_class="blitz"):
+    with psycopg.connect(CONNECTION) as conn:
+        with conn.cursor() as cur:
+            cur.execute(UNANALYZED_GAMES, (time_class,))
+            return [row[0] for row in cur.fetchall()]
+
+
+def get_uci_moves(game_uuid):
+    with psycopg.connect(CONNECTION) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT uci FROM moves WHERE game_uuid = %s ORDER BY ply", (game_uuid,))
+            return [row[0] for row in cur.fetchall()]
+
+
+def insert_evals(rows):
+    # Cela partija se upisuje u jednoj transakciji: ili uđe sva, ili nijedan red.
+    with psycopg.connect(CONNECTION) as conn:
+        with conn.cursor() as cur:
+            cur.executemany(INSERT_EVAL, rows)
+
 def insert_games(games):
     with psycopg.connect(CONNECTION) as conn:
         with conn.cursor() as cur:
