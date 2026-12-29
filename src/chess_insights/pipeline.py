@@ -4,10 +4,10 @@ from pathlib import Path
 
 import psycopg
 
-from chess_insights import analyze, fetch, load
+from chess_insights import analyze, board_features, charts, fetch, load, report
+from chess_insights.config import USERNAME
 from chess_insights.db import CONNECTION, run_sql_file
 
-USERNAME = "vuja03"
 SQL_DIR = Path(__file__).resolve().parents[2] / "sql"
 
 def step_schema():
@@ -22,15 +22,27 @@ def step_load():
 def step_analyze():
     analyze.main()
 
+def step_board():
+    board_features.main()
+
 def step_views():
     run_sql_file(SQL_DIR / "views.sql")
+
+def step_report():
+    report.main()
+
+def step_charts():
+    charts.main()
 
 STEPS = {
     "schema": step_schema,
     "fetch": step_fetch,
     "load": step_load,
     "analyze": step_analyze,
+    "board": step_board,
     "views": step_views,
+    "report": step_report,
+    "charts": step_charts,
 }
 
 
@@ -38,15 +50,15 @@ def check_database():
     try:
         psycopg.connect(CONNECTION).close()
     except psycopg.OperationalError:
-        raise SystemExit("Baza nije dostupna. Pokreni: docker compose up -d")
+        raise SystemExit("Database unavailable. Run: docker compose up -d")
 
 def parse_names(text):
     return [name.strip() for name in text.split(",") if name.strip()]
 
 def main():
-    parser = argparse.ArgumentParser(description="Pokreće ceo chess-insights pipeline.")
-    parser.add_argument("--only", type=parse_names, help="samo ovi koraci, npr. analyze,views")
-    parser.add_argument("--skip", type=parse_names, default=[], help="preskoči korake, npr. fetch")
+    parser = argparse.ArgumentParser(description="Runs the whole chess-insights pipeline.")
+    parser.add_argument("--only", type=parse_names, help="only these steps, e.g. analyze,views")
+    parser.add_argument("--skip", type=parse_names, default=[], help="skip these steps, e.g. fetch")
     args = parser.parse_args()
 
     selected = set(args.only) if args.only else set(STEPS)
@@ -54,7 +66,7 @@ def main():
 
     unknown = (set(args.only or []) | set(args.skip)) - set(STEPS)
     if unknown:
-        raise SystemExit(f"Nepoznati koraci: {sorted(unknown)}. Dostupni: {list(STEPS)}")
+        raise SystemExit(f"Unknown steps: {sorted(unknown)}. Available: {list(STEPS)}")
 
     names = [name for name in STEPS if name in selected]
 
@@ -64,9 +76,9 @@ def main():
         print(f"\n=== {name} ===")
         start = time.time()
         STEPS[name]()
-        print(f"--- {name} gotov za {time.time() - start:.1f}s")
+        print(f"--- {name} finished in {time.time() - start:.1f}s")
 
-    print(f"\nSve gotovo za {time.time() - total_start:.1f}s")
+    print(f"\nAll done in {time.time() - total_start:.1f}s")
 
 if __name__ == "__main__":
     main()

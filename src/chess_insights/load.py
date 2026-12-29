@@ -1,6 +1,7 @@
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from chess_insights.config import USERNAME
 from chess_insights.db import insert_games, insert_moves
 from chess_insights.moves import parse_moves
 
@@ -52,17 +53,17 @@ def main():
                 continue
 
             try:
-                game_row = parse_game(game, "vuja03")
+                game_row = parse_game(game, USERNAME)
                 game_moves = parse_moves(game["uuid"], game["pgn"], game_row["my_color"])
                 parsed_games.append(game_row)
                 all_moves.extend(game_moves)
             except Exception as error:
                 errors.append((game.get("uuid"), repr(error)))
 
-    print(f"Ukupno: {total}")
-    print(f"Preskočeno (varijante): {skipped}")
-    print(f"Uspešno parsirano: {len(parsed_games)}")
-    print(f"Grešaka: {len(errors)}")
+    print(f"Total: {total}")
+    print(f"Skipped (variants): {skipped}")
+    print(f"Successfully parsed: {len(parsed_games)}")
+    print(f"Errors: {len(errors)}")
     for uuid, error in errors:
         print(uuid, error)
     insert_games(parsed_games)

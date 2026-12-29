@@ -24,6 +24,23 @@ SELECT
 FROM evaluated
 WHERE eval_before IS NOT NULL;
 
+CREATE OR REPLACE VIEW move_loss_wp AS
+SELECT
+    t.*,
+    GREATEST(0,
+        CASE WHEN color = 'white'
+             THEN win_before - win_after
+             ELSE win_after - win_before
+        END
+    ) AS loss_wp
+FROM (
+    SELECT
+        *,
+        100 / (1 + exp(-0.00368208 * eval_before)) AS win_before,
+        100 / (1 + exp(-0.00368208 * eval_after))  AS win_after
+    FROM move_loss
+) t;
+
 CREATE OR REPLACE VIEW move_features AS
 WITH mine AS (
     SELECT
@@ -57,20 +74,19 @@ SELECT
 FROM mine
 WINDOW w AS (PARTITION BY game_uuid ORDER BY ply);
 
-
-CREATE OR REPLACE VIEW move_loss_wp AS
+CREATE OR REPLACE VIEW move_features_board AS
 SELECT
-    t.*,
-    GREATEST(0,
-        CASE WHEN color = 'white'
-             THEN win_before - win_after
-             ELSE win_after - win_before
-        END
-    ) AS loss_wp
-FROM (
-    SELECT
-        *,
-        100 / (1 + exp(-0.00368208 * eval_before)) AS win_before,
-        100 / (1 + exp(-0.00368208 * eval_after))  AS win_after
-    FROM move_loss
-) t;
+    f.*,
+    b.material_diff,
+    b.total_material,
+    b.n_legal,
+    b.n_captures,
+    b.in_check,
+    b.opp_last_capture,
+    b.opp_last_check,
+    b.my_hanging,
+    b.my_threatened,
+    b.opp_hanging,
+    b.opp_threatened
+FROM move_features f
+JOIN board_features b ON b.game_uuid = f.game_uuid AND b.ply = f.ply;

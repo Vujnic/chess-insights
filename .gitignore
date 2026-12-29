@@ -2,5 +2,7 @@
 .idea/
 __pycache__/
 *.pyc
+.pytest_cache/
 data/*
 !data/.gitkeep
+reports/summary.md

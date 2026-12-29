@@ -1,7 +1,12 @@
-import psycopg
+import os
 from pathlib import Path
 
-CONNECTION = "host=localhost port=5433 dbname=chess_insights user=chess password=chess"
+import psycopg
+
+CONNECTION = os.environ.get(
+    "CHESS_INSIGHTS_DSN",
+    "host=localhost port=5433 dbname=chess_insights user=chess password=chess",
+)
 
 INSERT_GAME = """
     INSERT INTO games (
@@ -29,12 +34,32 @@ INSERT_EVAL = """
     ON CONFLICT (game_uuid, ply) DO NOTHING
 """
 
-# Blitz partije koje još nemaju nijednu ocenu (da skripta može da se nastavi posle prekida)
 UNANALYZED_GAMES = """
     SELECT g.uuid
     FROM games g
     WHERE g.time_class = %s
       AND NOT EXISTS (SELECT 1 FROM evals e WHERE e.game_uuid = g.uuid)
+    ORDER BY g.played_at
+"""
+
+
+INSERT_BOARD_FEATURES = """
+    INSERT INTO board_features (
+        game_uuid, ply, material_diff, total_material, n_legal, n_captures, in_check,
+        opp_last_capture, opp_last_check, my_hanging, my_threatened, opp_hanging, opp_threatened
+    ) VALUES (
+        %(game_uuid)s, %(ply)s, %(material_diff)s, %(total_material)s, %(n_legal)s, %(n_captures)s,
+        %(in_check)s, %(opp_last_capture)s, %(opp_last_check)s, %(my_hanging)s, %(my_threatened)s,
+        %(opp_hanging)s, %(opp_threatened)s
+    )
+    ON CONFLICT (game_uuid, ply) DO NOTHING
+"""
+
+GAMES_WITHOUT_BOARD_FEATURES = """
+    SELECT g.uuid
+    FROM games g
+    WHERE g.time_class = %s
+      AND NOT EXISTS (SELECT 1 FROM board_features b WHERE b.game_uuid = g.uuid)
     ORDER BY g.played_at
 """
 
@@ -73,3 +98,24 @@ def run_sql_file(path):
     sql = Path(path).read_text()
     with psycopg.connect(CONNECTION) as conn:
         conn.execute(sql)
+
+
+def get_games_without_board_features(time_class="blitz"):
+    with psycopg.connect(CONNECTION) as conn:
+        with conn.cursor() as cur:
+            cur.execute(GAMES_WITHOUT_BOARD_FEATURES, (time_class,))
+            return [row[0] for row in cur.fetchall()]
+
+
+def get_moves_with_owner(game_uuid):
+    with psycopg.connect(CONNECTION) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT ply, uci, is_mine FROM moves WHERE game_uuid = %s ORDER BY ply", (game_uuid,))
+            return cur.fetchall()
+
+
+def insert_board_features(rows):
+    with psycopg.connect(CONNECTION) as conn:
+        with conn.cursor() as cur:
+            cur.executemany(INSERT_BOARD_FEATURES, rows)

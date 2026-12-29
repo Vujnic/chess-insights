@@ -1,4 +1,3 @@
---DROP TABLE IF EXISTS games;
 CREATE TABLE IF NOT EXISTS games (
     uuid TEXT PRIMARY KEY,
     url TEXT NOT NULL,
@@ -32,6 +31,24 @@ CREATE TABLE IF NOT EXISTS evals (
     depth INTEGER NOT NULL,
     best_uci TEXT,
     is_mate BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (game_uuid, ply),
+    FOREIGN KEY (game_uuid, ply) REFERENCES moves(game_uuid, ply) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS board_features (
+    game_uuid TEXT NOT NULL,
+    ply INTEGER NOT NULL,
+    material_diff INTEGER NOT NULL,
+    total_material INTEGER NOT NULL,
+    n_legal INTEGER NOT NULL,
+    n_captures INTEGER NOT NULL,
+    in_check BOOLEAN NOT NULL,
+    opp_last_capture BOOLEAN NOT NULL,
+    opp_last_check BOOLEAN NOT NULL,
+    my_hanging INTEGER NOT NULL,
+    my_threatened INTEGER NOT NULL,
+    opp_hanging INTEGER NOT NULL,
+    opp_threatened INTEGER NOT NULL,
     PRIMARY KEY (game_uuid, ply),
     FOREIGN KEY (game_uuid, ply) REFERENCES moves(game_uuid, ply) ON DELETE CASCADE
 );

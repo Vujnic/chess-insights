@@ -4,8 +4,10 @@ from pathlib import Path
 
 import requests
 
+from chess_insights.config import USERNAME
+
 BASE_URL = "https://api.chess.com/pub/player"
-USER_AGENT = "chess-insights (username: vuja03)"
+USER_AGENT = f"chess-insights (username: {USERNAME})"
 RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
 
 
@@ -41,10 +43,10 @@ def download_all(username):
 
         games = get_games(url)
         path.write_text(json.dumps(games))
-        print(f"{year}-{month}: {len(games)} partija")
+        print(f"{year}-{month}: {len(games)} games")
         time.sleep(1)
 
 
 
 if __name__ == "__main__":
-    download_all("vuja03")
+    download_all(USERNAME)

@@ -15,7 +15,7 @@ def main(limit=None):
         game_ids = game_ids[:limit]
 
     total = len(game_ids)
-    print(f"Za analizu: {total} partija")
+    print(f"Games to analyze: {total}")
     start = time.time()
 
     with chess.engine.SimpleEngine.popen_uci(STOCKFISH_PATH) as engine:
@@ -29,8 +29,8 @@ def main(limit=None):
             elapsed = time.time() - start
             per_game = elapsed / i
             remaining = per_game * (total - i)
-            print(f"{i}/{total}  {len(rows)} poteza  "
-                  f"~{remaining / 60:.0f} min preostalo")
+            print(f"{i}/{total}  {len(rows)} moves  "
+                  f"~{remaining / 60:.0f} min left")
 
 
 if __name__ == "__main__":
