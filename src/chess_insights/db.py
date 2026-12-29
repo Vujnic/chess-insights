@@ -1,4 +1,5 @@
 import psycopg
+from pathlib import Path
 
 CONNECTION = "host=localhost port=5433 dbname=chess_insights user=chess password=chess"
 
@@ -53,7 +54,6 @@ def get_uci_moves(game_uuid):
 
 
 def insert_evals(rows):
-    # Cela partija se upisuje u jednoj transakciji: ili uđe sva, ili nijedan red.
     with psycopg.connect(CONNECTION) as conn:
         with conn.cursor() as cur:
             cur.executemany(INSERT_EVAL, rows)
@@ -68,3 +68,8 @@ def insert_moves(moves):
     with psycopg.connect(CONNECTION) as conn:
         with conn.cursor() as cur:
             cur.executemany(INSERT_MOVE, moves)
+
+def run_sql_file(path):
+    sql = Path(path).read_text()
+    with psycopg.connect(CONNECTION) as conn:
+        conn.execute(sql)

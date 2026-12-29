@@ -36,7 +36,7 @@ def parse_game(game, username):
     }
 
 
-if __name__ == "__main__":
+def main():
     total = 0
     skipped = 0
     parsed_games = []
@@ -67,3 +67,7 @@ if __name__ == "__main__":
         print(uuid, error)
     insert_games(parsed_games)
     insert_moves(all_moves)
+
+
+if __name__ == "__main__":
+    main()

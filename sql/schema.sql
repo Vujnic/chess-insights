@@ -24,3 +24,14 @@ CREATE TABLE IF NOT EXISTS moves (
     clock_left REAL,
     PRIMARY KEY (game_uuid, ply)
 );
+
+CREATE TABLE IF NOT EXISTS evals (
+    game_uuid TEXT NOT NULL,
+    ply INTEGER NOT NULL,
+    eval_cp INTEGER NOT NULL,
+    depth INTEGER NOT NULL,
+    best_uci TEXT,
+    is_mate BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (game_uuid, ply),
+    FOREIGN KEY (game_uuid, ply) REFERENCES moves(game_uuid, ply) ON DELETE CASCADE
+);
